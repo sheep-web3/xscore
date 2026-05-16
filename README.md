@@ -28,9 +28,31 @@ C:\Users\35365\Desktop\pm\x-score-tool\index.html
 
 如果要发推特让别人直接点击打开，需要把整个 `x-score-tool` 文件夹部署到静态托管服务：
 
-- Vercel：新建项目，上传或连接仓库，根目录选择 `x-score-tool`
-- Netlify：拖拽 `x-score-tool` 文件夹即可生成公开链接
+- Netlify：拖拽 `x-score-tool` 文件夹即可生成公开链接，推荐这个方式
+- Vercel：新建项目，上传或连接仓库
 - GitHub Pages：把文件放到仓库并开启 Pages
+
+### Netlify 最快部署方式
+
+1. 打开 https://app.netlify.com/drop
+2. 把整个 `x-score-tool` 文件夹拖进去
+3. 等待上传完成
+4. Netlify 会生成一个公开网址
+5. 在 Site settings 里把站点名改短，例如 `xscore`
+
+最终地址类似：
+
+```text
+https://xscore.netlify.app
+```
+
+如果 `xscore` 被占用，可以用：
+
+```text
+tweet-score
+x-tweet-score
+xcheck
+```
 
 这是纯前端静态站，不需要服务器。公开推文链接读取依赖 X 的 oEmbed 能否访问；如果读取失败，用户仍可粘贴正文检测。稳定读取账号历史推文需要后端和 X API。
 
