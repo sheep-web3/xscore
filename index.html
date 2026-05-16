@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>X 推文推荐潜力检测器</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">X Algorithm Score Tool</p>
+        <h1>X 推文推荐潜力检测器</h1>
+        <p class="subtitle">基于公开 For You 推荐逻辑，检测内容是否更容易获得停留、互动和点赞。</p>
+      </div>
+      <div class="source-pill">本地分析 · 不保存数据 · 不接 API</div>
+    </header>
+
+    <section class="workspace">
+      <form class="panel input-panel" id="scoreForm">
+        <div class="panel-heading">
+          <div>
+            <h2>输入内容</h2>
+            <p>粘贴单条推文、长推线程，或 3-5 条历史内容。</p>
+          </div>
+          <button class="ghost-button" type="button" id="clearBtn">清空</button>
+        </div>
+
+        <div class="field">
+          <label for="mode">检测模式</label>
+          <div class="segmented" id="modeTabs">
+            <button type="button" class="segment active" data-mode="single">推文检测</button>
+            <button type="button" class="segment" data-mode="thread">线程检测</button>
+            <button type="button" class="segment" data-mode="profile">账号检测</button>
+          </div>
+          <select id="mode" class="visually-hidden" aria-label="检测模式">
+            <option value="single">推文检测</option>
+            <option value="thread">线程检测</option>
+            <option value="profile">账号检测</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="tweetUrl">推文链接或账号链接</label>
+          <div class="url-row">
+            <input id="tweetUrl" type="url" placeholder="例如：https://x.com/elonmusk/status/123... 或 https://x.com/username">
+            <button type="button" class="secondary-button" id="fetchTweetBtn">读取链接</button>
+          </div>
+          <p class="helper-text" id="fetchStatus">公开推文链接会尝试自动读取正文；账号检测建议粘贴账号简介和 3-5 条近期推文。</p>
+        </div>
+
+        <div class="grid-fields">
+          <div class="field">
+            <label for="niche">账号赛道</label>
+            <input id="niche" type="text" placeholder="例如：AI 工具、加密市场、个人品牌">
+          </div>
+          <div class="field">
+            <label for="audience">目标受众</label>
+            <input id="audience" type="text" placeholder="例如：独立开发者、交易员、创业者">
+          </div>
+        </div>
+
+        <details class="advanced-panel">
+          <summary>已发布推文数据（可选）</summary>
+          <p>如果检测的是旧推文，可以填入公开数据。链接本身通常读不到浏览量，这里用来区分“内容结构分”和“实际传播表现”。</p>
+          <div class="performance-grid">
+            <label>浏览量 <input id="viewsCount" inputmode="numeric" placeholder="例如：5000000"></label>
+            <label>点赞 <input id="likesCount" inputmode="numeric" placeholder="例如：30000"></label>
+            <label>回复 <input id="repliesCount" inputmode="numeric" placeholder="例如：1200"></label>
+            <label>转发/引用 <input id="repostsCount" inputmode="numeric" placeholder="例如：5000"></label>
+          </div>
+          <div class="field compact-field">
+            <label for="accountTier">账号影响力</label>
+            <select id="accountTier">
+              <option value="normal">普通账号 / 未知</option>
+              <option value="mid">中等影响力账号</option>
+              <option value="large">大账号 / 名人 / 机构</option>
+            </select>
+          </div>
+        </details>
+
+        <div class="field">
+          <label for="content">推文内容</label>
+          <textarea id="content" rows="14" placeholder="推文检测：粘贴单条推文正文。线程检测：按换行或 1/ 2/ 3/ 分段。账号检测：粘贴账号简介 + 3-5 条近期推文。"></textarea>
+          <div class="textarea-meta">
+            <span id="charCount">0 字</span>
+            <span id="lineCount">0 段</span>
+          </div>
+          <p class="input-error hidden" id="inputError">请先粘贴一条推文或线程内容，再开始评分。</p>
+        </div>
+
+        <div class="example-row">
+          <button type="button" class="sample-button" data-sample="ai">AI 工具示例</button>
+          <button type="button" class="sample-button" data-sample="crypto">加密市场示例</button>
+          <button type="button" class="sample-button" data-sample="brand">个人品牌线程</button>
+        </div>
+
+        <button class="primary-button" type="submit">开始检测</button>
+      </form>
+
+      <section class="panel result-panel" aria-live="polite">
+        <div id="emptyState" class="empty-state">
+          <div class="empty-icon">↗</div>
+          <h2>先粘贴一段内容</h2>
+          <p>系统会从账号定位、开头吸引力、信息密度、互动潜力、负反馈风险等维度给出评分。</p>
+        </div>
+
+        <div id="resultState" class="result-state hidden">
+          <div class="score-header">
+            <div class="score-ring" id="scoreRing">
+              <span id="totalScore">0</span>
+              <small>内容分</small>
+            </div>
+            <div>
+              <p class="rating-label" id="ratingLabel">等待评分</p>
+              <h2 id="resultTitle">推荐潜力分析</h2>
+              <p class="rating-copy" id="ratingCopy"></p>
+            </div>
+          </div>
+
+          <div class="context-box" id="contextBox">
+            <strong id="contextTitle">评分说明</strong>
+            <p id="contextText"></p>
+          </div>
+
+          <div class="priority-box">
+            <div>
+              <span class="box-kicker">优先优化事项</span>
+              <h3 id="priorityTitle">先优化开头</h3>
+            </div>
+            <p id="priorityText"></p>
+          </div>
+
+          <div class="section-block">
+            <div class="section-title">
+              <h3>分项评分</h3>
+              <span>100 分制换算</span>
+            </div>
+            <div id="metricList" class="metric-list"></div>
+          </div>
+
+          <div class="two-col">
+            <div class="section-block">
+              <h3>主要问题</h3>
+              <ul id="issuesList" class="plain-list"></ul>
+            </div>
+            <div class="section-block">
+              <h3>优化动作</h3>
+              <ul id="actionsList" class="plain-list"></ul>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <div class="section-title">
+              <h3>改写版本</h3>
+              <span>可直接复制再微调</span>
+            </div>
+            <div class="rewrite-grid">
+              <article class="rewrite-card">
+                <div class="rewrite-head">
+                  <strong>稳健版</strong>
+                  <button type="button" class="copy-button" data-copy="steadyRewrite">复制</button>
+                </div>
+                <p id="steadyRewrite"></p>
+              </article>
+              <article class="rewrite-card">
+                <div class="rewrite-head">
+                  <strong>强钩子版</strong>
+                  <button type="button" class="copy-button" data-copy="hookRewrite">复制</button>
+                </div>
+                <p id="hookRewrite"></p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="panel explain-panel">
+      <div>
+        <p class="eyebrow">Scoring Basis</p>
+        <h2>这个工具怎么理解“推荐潜力”</h2>
+      </div>
+      <div class="basis-grid">
+        <div>
+          <strong>召回：系统要知道你属于哪个圈层</strong>
+          <p>主题越清楚，越容易进入正确候选池。账号赛道、关键词和历史内容一致性会影响这部分判断。</p>
+        </div>
+        <div>
+          <strong>排序：不只看点赞，还看多种互动</strong>
+          <p>公开算法说明中，模型会预测点赞、回复、转发、点击、停留等行为。工具会优先奖励能带来真实互动的结构。</p>
+        </div>
+        <div>
+          <strong>过滤：负反馈会扣分</strong>
+          <p>标题党、搬运感、夸大、引战和重复内容容易带来“不感兴趣”、静音、拉黑或举报，因此会降低评分。</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="brand-watermark" aria-label="加密小江">
+      <img src="assets/jia-mi-xiao-jiang.png" alt="加密小江头像">
+      <span>加密小江</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast">已复制</div>
+  <script src="app.js"></script>
+</body>
+</html>
